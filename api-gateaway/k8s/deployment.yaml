@@ -24,6 +24,10 @@ spec:
               value: "8080"
             - name: "FRONTEND_ORIGIN"
               value: "http://localhost:5173"
+            - name: "JWT_PUBLIC_KEY_PATH"
+              value: "/etc/jwt/jwt-public.pem"
+            - name: "JWT_AUDIENCE"
+              value: "api-gateway"
           startupProbe:
             httpGet:
               path: "/health"
@@ -57,7 +61,13 @@ spec:
             - name: "bootstrap"
               mountPath: "/gateway-bootstrap"
               readOnly: true
+            - name: "jwt-public-key" # LAB9
+              mountPath: "/etc/jwt"
+              readOnly: true
       volumes:
         - name: "bootstrap"
           configMap:
             name: "gateway-bootstrap"
+        - name: "jwt-public-key"
+          configMap:
+            name: "jwt-public-key"
