@@ -1,10 +1,34 @@
 const express = require("express");
 const { createProxyMiddleware } = require("http-proxy-middleware");
+const { createJwtAuth } = require("./jwtAuth");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
 const registry = new Map();
+
+// The services check the token again and decide the permissions themselves (403).
+const auth = createJwtAuth({ audience: process.env.JWT_AUDIENCE || "api-gateway" });
+
+// Public endpoints (team decision 6): everything else needs a valid JWT
+const PUBLIC_ROUTES = [
+    { method: "POST", path: /^\/api\/auth\/(login|register)\/?$/ },
+    { method: "GET", path: /^\/products(\/.*)?$/ },
+    { method: "GET", path: /^\/api\/inventory\/[^/]+\/?$/ },
+    { method: "POST", path: /^\/api\/inventory\/check\/?$/ },
+];
+
+function isPublic(req) {
+    if (req.method === "OPTIONS") return true; // CORS preflight has no token
+    const path = req.originalUrl.split("?")[0];
+    return PUBLIC_ROUTES.some((r) => r.method === req.method && r.path.test(path));
+}
+
+function checkJwt(req, res, next) {
+    if (isPublic(req)) return next();
+    setCorsHeaders(req, res); // so the browser can read the 401
+    return auth.authenticate(req, res, next); // the header is forwarded unchanged
+}
 
 function setCorsHeaders(req, res) {
     const origin = req.headers.origin;
@@ -51,7 +75,7 @@ const ROUTES = [
 ];
 
 for (const { prefix, serviceName, label } of ROUTES) {
-    app.use(prefix, (req, res, next) => {
+    app.use(prefix, checkJwt, (req, res, next) => {
         const address = registry.get(serviceName);
         if (!address) {
             setCorsHeaders(req, res);
@@ -68,6 +92,10 @@ for (const { prefix, serviceName, label } of ROUTES) {
     });
 }
 
-app.listen(PORT, () => {
-    console.log(`API Gateway running on http://localhost:${PORT}`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`API Gateway running on http://localhost:${PORT}`);
+    });
+}
+
+module.exports = { app, registry };
