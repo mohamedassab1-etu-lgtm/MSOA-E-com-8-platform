@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-mtls-stub
+data:
+  server.js:  |
+    const https = require("https");
+    const fs = require("fs");
+    const read = (f) => fs.readFileSync("/etc/mtls/" + f);
+    const orders = {};
+    https.createServer({ key: read("tls.key"), cert: read("tls.crt"), ca: read("ca.crt"),
+                         requestCert: true, rejectUnauthorized: true }, (req, res) => {
+      const cn = req.socket.getPeerCertificate().subject.CN;
+      const id = (req.url.match(/^\/internal\/orders\/([^/]+)/) || [])[1];
+      // stub only: reads the user id from the token without checking it
+      let sub = "user-1";
+      try {
+        const part = (req.headers.authorization || "").split(".")[1];
+        sub = JSON.parse(Buffer.from(part, "base64url")).sub || sub;
+      } catch {}
+      console.log(`CN=${cn} ${req.method} ${req.url} token=${req.headers.authorization ? "yes" : "no"}`);
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", () => {
+        const o = orders[id] ||= { id, userId: sub, status: "PENDING_PAYMENT", total: 100,
+          customer: { name: "Test", address: "1 rue", city: "Casablanca" } };
+        if (req.method === "PATCH") o.status = JSON.parse(body || "{}").status;
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(o));
+      });
+    })
+      .on("tlsClientError", (e) => console.log("handshake refused:", e.code || e.message))
+      .listen(8444, () => console.log("orders-mtls-stub on 8444"));
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-mtls-stub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-mtls-stub
+  template:
+    metadata:
+      labels:
+        app: orders-mtls-stub
+    spec:
+      containers:
+        - name: stub
+          image: node:22-alpine
+          command: ["node", "/app/server.js"]
+          ports:
+            - containerPort: 8444
+          volumeMounts:
+            - name: code
+              mountPath: /app
+            - name: mtls
+              mountPath: /etc/mtls
+              readOnly: true
+      volumes:
+        - name: code
+          configMap:
+            name: orders-mtls-stub
+        - name: mtls
+          secret:
+            secretName: mtls-orders-service
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-service
+spec:
+  selector:
+    app: orders-mtls-stub
+  ports:
+    - name: mtls
+      port: 8444
+      targetPort: 8444

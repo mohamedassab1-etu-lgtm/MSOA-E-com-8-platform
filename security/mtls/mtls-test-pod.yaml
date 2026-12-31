@@ -1,0 +1,20 @@
+# /certs/payments : real payments-service certificate (team CA) -> accepted
+# /certs/catalog : real catalog-service certificate (team CA) -> TLS accepted, 403 (not allowed)
+# /certs/rogue : "payments-service" certificate from another CA -> handshake refused
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mtls-test
+spec:
+  containers:
+    - name: curl
+      image: curlimages/curl:8.11.1
+      command: ["sleep", "3600"]
+      volumeMounts:
+      - { name: payments, mountPath: /certs/payments, readOnly: true }
+      - { name: catalog, mountPath: /certs/catalog, readOnly: true }
+      - { name: rogue, mountPath: /certs/rogue, readOnly: true }
+  volumes:
+    - { name: payments, secret: { secretName: mtls-payments-service } }
+    - { name: catalog, secret: { secretName: mtls-catalog-service } }
+    - { name: rogue, secret: { secretName: mtls-rogue } }

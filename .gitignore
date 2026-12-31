@@ -1,0 +1,6 @@
+security/mtls/certs/
+*.key
+*.pem
+test-tokens.json
+.env
+node_modules/

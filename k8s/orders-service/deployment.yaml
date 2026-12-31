@@ -1,0 +1,114 @@
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "orders-service"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "orders-service"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "orders-service"
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: "orders-service"
+          image: "<lina-dockerhub>/orders-service:<p3-tag>"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - name: "http"
+              containerPort: 8084
+            - name: "mtls"
+              containerPort: 8444
+          env:
+            - name: "PORT"
+              value: "8084"
+            - name: "HOST"
+              value: "0.0.0.0"
+            - name: DB_ENGINE
+              value: cockroachdb
+            - name: DATABASE_URL
+              value: "postgresql://root@cockroachdb:26257/orders_db?sslmode=disable"
+            - name: "FRONTEND_ORIGIN"
+              value: "http://localhost:5173"
+            - name: "CATALOG_MODE"
+              value: "rest"
+            - name: "CATALOG_URL"
+              value: "http://catalog-service:8082"
+            - name: "INVENTORY_MODE"
+              value: "grpc"
+            - name: "INVENTORY_URL"
+              value: "http://inventory-service:8083"
+            - name: HTTP_TIMEOUT_MS
+              value: "10000"
+            - name: INVENTORY_GRPC_TIMEOUT_MS
+              value: "8000"
+            - name: "INVENTORY_GRPC_ADDRESS"
+              value: "inventory-service:50051"
+            - name: "SHIPPING_MODE"
+              value: "rest"
+            - name: "SHIPPING_URL"
+              value: "http://shipping-service:8086"
+            - name: "REGISTRY_ENABLED"
+              value: "true"
+            - name: "REGISTRY_URL"
+              value: "http://api-gateway:8080"
+            - name: "REGISTRY_SERVICE_NAME"
+              value: "orders-service"
+            - name: "PUBLIC_URL"
+              value: "http://orders-service:8084"
+            - name: JWT_PUBLIC_KEY_PATH
+              value: "/etc/jwt/jwt-public.pem"
+            - name: JWT_AUDIENCE
+              value: "orders-service"
+            - name: MTLS_ENABLED
+              value: "true"
+            - name: MTLS_PORT
+              value: "8444"
+            - name: MTLS_CERT_DIR
+              value: "/etc/mtls"
+          volumeMounts:
+            - name: jwt-public-key
+              mountPath: /etc/jwt
+              readOnly: true
+            - name: mtls
+              mountPath: /etc/mtls
+              readOnly: true
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "8"]
+          startupProbe:
+            httpGet:
+              path: "/health"
+              port: "http"
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 48
+          readinessProbe:
+            httpGet:
+              path: "/health"
+              port: "http"
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: "http"
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "96Mi"
+            limits:
+              cpu: "400m"
+              memory: "256Mi"
+      volumes:
+        - name: jwt-public-key
+          configMap:
+            name: jwt-public-key
+        - name: mtls
+          secret:
+            secretName: mtls-orders-service
+            defaultMode: 0440
