@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: "catalog-service"
-          image: "mrmohamedassab/msoa-catalog-service:1.0"
+          image: "1oumaima2/msoa-catalog-service:1.2.1"
           imagePullPolicy: "IfNotPresent"
           ports:
             - name: "http"
@@ -38,6 +38,18 @@ spec:
               value: "http://catalog-service:8082"
             - name: "SPRING_DATASOURCE_URL"
               value: "jdbc:sqlite:file:/app/data/catalog.db?mode=ro"
+            - name: "CATALOG_JWT_PUBLIC_KEY_PATH"
+              value: "/etc/jwt/jwt-public.pem"
+            - name: "CATALOG_JWT_ISSUER"
+              value: "auth-service"
+            - name: "CATALOG_JWT_AUDIENCE"
+              value: "catalog-service"
+            - name: "CATALOG_JWT_CLOCK_SKEW_SECONDS"
+              value: "30"
+          volumeMounts:
+            - name: "jwt-public-key"
+              mountPath: "/etc/jwt"
+              readOnly: true
           startupProbe:
             httpGet:
               path: "/products"
@@ -61,3 +73,7 @@ spec:
             limits:
               cpu: "700m"
               memory: "768Mi"
+      volumes:
+        - name: "jwt-public-key"
+          configMap:
+            name: "jwt-public-key"
