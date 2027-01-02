@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: "catalog-service"
-          image: "1oumaima2/msoa-catalog-service:1.2.1"
+          image: "1oumaima2/msoa-catalog-service:1.3.0"
           imagePullPolicy: "IfNotPresent"
           ports:
             - name: "http"
@@ -36,8 +36,15 @@ spec:
               value: "catalog-service"
             - name: "CATALOG_REGISTRY_SERVICE_ADDRESS"
               value: "http://catalog-service:8082"
+            # Lab 8 / LAB9 P4: PostgreSQL (the image has no SQLite driver any more)
             - name: "SPRING_DATASOURCE_URL"
-              value: "jdbc:sqlite:file:/app/data/catalog.db?mode=ro"
+              value: "jdbc:postgresql://catalog-postgres:5432/catalog_db"
+            - name: "SPRING_DATASOURCE_USERNAME"
+              value: "catalog_user"
+            - name: "SPRING_DATASOURCE_PASSWORD"
+              value: "catalog_pass"
+            - name: "SPRING_DATASOURCE_DRIVER_CLASS_NAME"
+              value: "org.postgresql.Driver"
             - name: "CATALOG_JWT_PUBLIC_KEY_PATH"
               value: "/etc/jwt/jwt-public.pem"
             - name: "CATALOG_JWT_ISSUER"

@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: "api-gateway"
-          image: "mrmohamedassab/msoa-api-gateway:2.0"
+          image: "mrmohamedassab/msoa-api-gateway:2.1"
           imagePullPolicy: "IfNotPresent"
           ports:
             - name: "http"

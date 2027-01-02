@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: "auth-service"
-          image: "khansae123/auth-service:3.1"
+          image: "khansae123/auth-service:3.2"
           imagePullPolicy: "IfNotPresent"
           ports:
             - name: "http"
@@ -34,6 +34,8 @@ spec:
               value: "api-gateway,auth-service,catalog-service,inventory-service,orders-service,payments-service,shipping-service"
             - name: "JWT_CLOCK_TOLERANCE"
               value: "30"
+            - name: "OAUTH_TOKEN_EXPIRES_IN" # LAB9 P4: partner tokens, 15 minutes
+              value: "900"
             - name: "FRONTEND_URL"
               value: "http://localhost:5173"
             - name: "PGHOST"

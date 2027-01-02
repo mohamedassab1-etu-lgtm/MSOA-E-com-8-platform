@@ -13,6 +13,8 @@ const auth = createJwtAuth({ audience: process.env.JWT_AUDIENCE || "api-gateway"
 // Public endpoints (team decision 6): everything else needs a valid JWT
 const PUBLIC_ROUTES = [
     { method: "POST", path: /^\/api\/auth\/(login|register)\/?$/ },
+    // LAB9 P4: OAuth 2.0 token endpoint (the client authenticates with HTTP Basic, not a JWT)
+    { method: "POST", path: /^\/api\/auth\/oauth\/token\/?$/ },
     { method: "GET", path: /^\/products(\/.*)?$/ },
     { method: "GET", path: /^\/api\/inventory\/[^/]+\/?$/ },
     { method: "POST", path: /^\/api\/inventory\/check\/?$/ },

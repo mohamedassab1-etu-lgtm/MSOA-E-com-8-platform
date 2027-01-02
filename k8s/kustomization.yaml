@@ -9,6 +9,7 @@ resources:
   - "auth-service/deployment.yaml"
   - "auth-service/pvc.yaml"
   - "auth-service/service.yaml"
+  - "catalog-service/database.yaml"
   - "catalog-service/deployment.yaml"
   - "catalog-service/service.yaml"
   - "frontend/deployment.yaml"
